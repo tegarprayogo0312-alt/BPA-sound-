@@ -1,0 +1,683 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'tegarprayogo0312@gmail.com'
+      );
+    }
+
+    function isValidBoxItem(box) {
+      return box is map &&
+        box.keys().hasAll(['id', 'type', 'name', 'side', 'position', 'rotationY', 'dimensions']) &&
+        box.keys().hasOnly([
+          'id',
+          'type',
+          'name',
+          'side',
+          'position',
+          'rotationY',
+          'dimensions',
+          'rackGroup',
+          'loadedOnTruckId',
+          'loadedOffset',
+          'tarpOpen',
+          'rearDoorOpen',
+          'powerOn'
+        ]) &&
+        box.id is string && box.id.size() >= 1 && box.id.size() <= 80 &&
+        box.type is string && box.type.size() >= 1 && box.type.size() <= 60 &&
+        box.name is string && box.name.size() >= 1 && box.name.size() <= 100 &&
+        box.side in ['left', 'right', 'stage'] &&
+        box.position is list && box.position.size() == 3 &&
+        box.position[0] is number && box.position[1] is number && box.position[2] is number &&
+        box.rotationY is number &&
+        box.dimensions is list && box.dimensions.size() == 3 &&
+        box.dimensions[0] is number && box.dimensions[1] is number && box.dimensions[2] is number &&
+        (!('rackGroup' in box) || (box.rackGroup is string && box.rackGroup.size() <= 80)) &&
+        (!('loadedOnTruckId' in box) || (box.loadedOnTruckId is string && box.loadedOnTruckId.size() <= 80)) &&
+        (!('loadedOffset' in box) || (box.loadedOffset is list && box.loadedOffset.size() == 3 && box.loadedOffset[0] is number && box.loadedOffset[1] is number && box.loadedOffset[2] is number)) &&
+        (!('tarpOpen' in box) || box.tarpOpen is bool) &&
+        (!('rearDoorOpen' in box) || box.rearDoorOpen is bool) &&
+        (!('powerOn' in box) || box.powerOn is bool);
+    }
+
+    function isValidStageLayout(data) {
+      return data.keys().hasAll(['title', 'ownerId', 'boxes', 'revision', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'title',
+          'ownerId',
+          'boxes',
+          'audioFx',
+          'dspState',
+          'revision',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.boxes is list && data.boxes.size() >= 1 && data.boxes.size() <= 220 &&
+        isValidBoxItem(data.boxes[0]) &&
+        data.revision is int && data.revision >= 1 && data.revision <= 1000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('audioFx' in data) || (data.audioFx is map && data.audioFx.keys().size() <= 25)) &&
+        (!('dspState' in data) || (data.dspState is map && data.dspState.keys().size() <= 25));
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /layouts/{layoutId} {
+      allow get: if isValidId(layoutId);
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(layoutId) &&
+        isValidStageLayout(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(layoutId) &&
+        isValidStageLayout(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().revision > existing().revision &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'boxes',
+          'audioFx',
+          'dspState',
+          'revision',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/layouts/{layoutId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(layoutId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isValidId(layoutId) &&
+        request.auth.uid == userId &&
+        isValidStageLayout(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidId(layoutId) &&
+        request.auth.uid == userId &&
+        isValidStageLayout(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().revision > existing().revision &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'boxes',
+          'audioFx',
+          'dspState',
+          'revision',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && isValidId(layoutId) && request.auth.uid == userId;
+    }
+
+    function isValidPayrollLedger(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'kasSaldo',
+          'totalSpent',
+          'paidCountById',
+          'totalReceivedById',
+          'lastPaidAtById',
+          'history',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'kasSaldo',
+          'totalSpent',
+          'paidCountById',
+          'totalReceivedById',
+          'lastPaidAtById',
+          'history',
+          'simDay',
+          'simMonth',
+          'paidMonthsByCrewId',
+          'ownerBalance',
+          'ownerMonthlySalary',
+          'ownerTotalEarned',
+          'totalGrossRevenue',
+          'completedJobCount',
+          'ownerPaidMonths',
+          'wifeAllowancePaidMonths',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.kasSaldo is number && data.kasSaldo >= 0 && data.kasSaldo <= 1000000000 &&
+        data.totalSpent is number && data.totalSpent >= 0 && data.totalSpent <= 1000000000 &&
+        data.paidCountById is map && data.paidCountById.keys().size() <= 150 &&
+        data.totalReceivedById is map && data.totalReceivedById.keys().size() <= 150 &&
+        data.lastPaidAtById is map && data.lastPaidAtById.keys().size() <= 150 &&
+        (!('simDay' in data) || (data.simDay is number && data.simDay >= 1 && data.simDay <= 30)) &&
+        (!('simMonth' in data) || (data.simMonth is number && data.simMonth >= 1 && data.simMonth <= 100000)) &&
+        (!('paidMonthsByCrewId' in data) || (data.paidMonthsByCrewId is map && data.paidMonthsByCrewId.keys().size() <= 150)) &&
+        (!('ownerBalance' in data) || (data.ownerBalance is number && data.ownerBalance >= 0 && data.ownerBalance <= 1000000000)) &&
+        (!('ownerMonthlySalary' in data) || (data.ownerMonthlySalary is number && data.ownerMonthlySalary >= 0 && data.ownerMonthlySalary <= 1000000000)) &&
+        (!('ownerTotalEarned' in data) || (data.ownerTotalEarned is number && data.ownerTotalEarned >= 0 && data.ownerTotalEarned <= 1000000000)) &&
+        (!('totalGrossRevenue' in data) || (data.totalGrossRevenue is number && data.totalGrossRevenue >= 0 && data.totalGrossRevenue <= 50000000000)) &&
+        (!('completedJobCount' in data) || (data.completedJobCount is number && data.completedJobCount >= 0 && data.completedJobCount <= 100000)) &&
+        (!('ownerPaidMonths' in data) || (data.ownerPaidMonths is map && data.ownerPaidMonths.keys().size() <= 150)) &&
+        (!('wifeAllowancePaidMonths' in data) || (data.wifeAllowancePaidMonths is map && data.wifeAllowancePaidMonths.keys().size() <= 150)) &&
+        data.history is list && data.history.size() <= 60 &&
+        (data.history.size() == 0 || (
+          data.history[0] is map &&
+          data.history[0].keys().hasOnly(['id', 'personId', 'personName', 'amount', 'kind', 'note', 'timestamp']) &&
+          data.history[0].id is string && data.history[0].id.size() <= 64 &&
+          data.history[0].personId is string && data.history[0].personId.size() <= 64 &&
+          data.history[0].personName is string && data.history[0].personName.size() <= 80 &&
+          data.history[0].amount is number && data.history[0].amount >= 0 &&
+          data.history[0].kind in ['gaji', 'bonus', 'topup', 'job_kas', 'owner_gaji', 'owner_komisi', 'nafkah'] &&
+          data.history[0].note is string && data.history[0].note.size() <= 120 &&
+          data.history[0].timestamp is number
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/payroll/{docId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isValidId(docId) &&
+        request.auth.uid == userId &&
+        isValidPayrollLedger(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidId(docId) &&
+        request.auth.uid == userId &&
+        isValidPayrollLedger(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'kasSaldo',
+          'totalSpent',
+          'paidCountById',
+          'totalReceivedById',
+          'lastPaidAtById',
+          'history',
+          'simDay',
+          'simMonth',
+          'paidMonthsByCrewId',
+          'ownerBalance',
+          'ownerMonthlySalary',
+          'ownerTotalEarned',
+          'totalGrossRevenue',
+          'completedJobCount',
+          'ownerPaidMonths',
+          'wifeAllowancePaidMonths',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && isValidId(docId) && request.auth.uid == userId;
+    }
+
+    function isValidFactoryState(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'shiftControlMode',
+          'activeProductId',
+          'productionProgress',
+          'isLineRunning',
+          'stockByProduct',
+          'totalProduced',
+          'totalSoldRevenue',
+          'logs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'shiftControlMode',
+          'activeProductId',
+          'productionProgress',
+          'isLineRunning',
+          'stockByProduct',
+          'totalProduced',
+          'totalSoldRevenue',
+          'pendingPickups',
+          'logs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.shiftControlMode is string && data.shiftControlMode in ['auto', 's1', 's2', 's3', 'lembur_all'] &&
+        data.activeProductId is string && data.activeProductId.size() >= 3 && data.activeProductId.size() <= 48 &&
+        data.productionProgress is number && data.productionProgress >= 0 && data.productionProgress <= 100 &&
+        data.isLineRunning is bool &&
+        data.stockByProduct is map && data.stockByProduct.keys().size() <= 40 &&
+        data.totalProduced is number && data.totalProduced >= 0 && data.totalProduced <= 1000000 &&
+        data.totalSoldRevenue is number && data.totalSoldRevenue >= 0 && data.totalSoldRevenue <= 10000000000 &&
+        (!('pendingPickups' in data) || (
+          data.pendingPickups is list &&
+          data.pendingPickups.size() <= 20 &&
+          (data.pendingPickups.size() == 0 || (
+            data.pendingPickups[0] is map &&
+            data.pendingPickups[0].keys().hasOnly(['id', 'productId', 'productName', 'qty', 'totalPrice', 'buyerName', 'status', 'createdAt']) &&
+            data.pendingPickups[0].id is string && data.pendingPickups[0].id.size() <= 64 &&
+            data.pendingPickups[0].productId is string && data.pendingPickups[0].productId.size() <= 48 &&
+            data.pendingPickups[0].productName is string && data.pendingPickups[0].productName.size() <= 80 &&
+            data.pendingPickups[0].qty is number && data.pendingPickups[0].qty >= 1 &&
+            data.pendingPickups[0].totalPrice is number && data.pendingPickups[0].totalPrice >= 0 &&
+            data.pendingPickups[0].buyerName is string && data.pendingPickups[0].buyerName.size() <= 80 &&
+            data.pendingPickups[0].status in ['waiting_truck', 'loading', 'departing'] &&
+            data.pendingPickups[0].createdAt is number
+          ))
+        )) &&
+        data.logs is list && data.logs.size() <= 40 &&
+        (data.logs.size() == 0 || (
+          data.logs[0] is map &&
+          data.logs[0].keys().hasOnly(['id', 'productId', 'productName', 'shiftLabel', 'action', 'amount', 'timestamp']) &&
+          data.logs[0].id is string && data.logs[0].id.size() <= 64 &&
+          data.logs[0].productId is string && data.logs[0].productId.size() <= 48 &&
+          data.logs[0].productName is string && data.logs[0].productName.size() <= 80 &&
+          data.logs[0].shiftLabel is string && data.logs[0].shiftLabel.size() <= 40 &&
+          data.logs[0].action in ['produced', 'sold', 'deployed', 'pickup_queued'] &&
+          data.logs[0].amount is number && data.logs[0].amount >= 0 &&
+          data.logs[0].timestamp is number
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/factory/{docId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isValidId(docId) &&
+        request.auth.uid == userId &&
+        isValidFactoryState(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidId(docId) &&
+        request.auth.uid == userId &&
+        isValidFactoryState(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'shiftControlMode',
+          'activeProductId',
+          'productionProgress',
+          'isLineRunning',
+          'stockByProduct',
+          'totalProduced',
+          'totalSoldRevenue',
+          'pendingPickups',
+          'logs',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && isValidId(docId) && request.auth.uid == userId;
+    }
+
+    function isValidApkReleaseItem(item) {
+      return item is map &&
+        item.keys().hasAll(['version', 'title', 'sizeLabel', 'downloadUrl', 'releaseDate', 'highlights']) &&
+        item.keys().hasOnly([
+          'version',
+          'title',
+          'sizeLabel',
+          'downloadUrl',
+          'releaseDate',
+          'highlights',
+          'isRecommended'
+        ]) &&
+        item.version is string && item.version.size() >= 1 && item.version.size() <= 32 &&
+        item.title is string && item.title.size() >= 1 && item.title.size() <= 100 &&
+        item.sizeLabel is string && item.sizeLabel.size() >= 1 && item.sizeLabel.size() <= 32 &&
+        item.downloadUrl is string && item.downloadUrl.size() >= 8 && item.downloadUrl.size() <= 512 &&
+        item.downloadUrl.matches('^https://.*') &&
+        item.releaseDate is string && item.releaseDate.size() >= 1 && item.releaseDate.size() <= 40 &&
+        item.highlights is string && item.highlights.size() <= 320 &&
+        (!('isRecommended' in item) || item.isRecommended is bool);
+    }
+
+    function isValidApkReleasesCatalog(data) {
+      return data.keys().hasAll(['ownerId', 'latestVersion', 'releases', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'latestVersion', 'releases', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.latestVersion is string && data.latestVersion.size() >= 1 && data.latestVersion.size() <= 32 &&
+        data.releases is list && data.releases.size() >= 1 && data.releases.size() <= 25 &&
+        isValidApkReleaseItem(data.releases[0]) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /app_config/{docId} {
+      allow get: if isValidId(docId) && docId == 'apk_releases';
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(docId) &&
+        docId == 'apk_releases' &&
+        isValidApkReleasesCatalog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(docId) &&
+        docId == 'apk_releases' &&
+        isValidApkReleasesCatalog(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'latestVersion',
+          'releases',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // ==================== V40.0 HARDENED COLLECTIONS ====================
+
+    function isValidHexColor(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'soundName', 'region', 'boxStyle',
+          'splDb', 'battlesWon', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'displayName', 'soundName', 'region', 'boxStyle',
+          'splDb', 'battlesWon', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+        data.soundName is string && data.soundName.size() >= 1 && data.soundName.size() <= 32 &&
+        data.region is string && data.region.size() >= 1 && data.region.size() <= 40 &&
+        data.boxStyle in ['cla', 'cbs', 'planar', 'turbo', 'scoop'] &&
+        data.splDb is number && data.splDb >= 0 && data.splDb <= 165 &&
+        data.battlesWon is int && data.battlesWon >= 0 && data.battlesWon <= 100000 &&
+        data.isPublic is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if resource.data.isPublic == true && resource.data.splDb >= 0;
+      allow create: if isVerified() &&
+        isValidId(entryId) &&
+        entryId == request.auth.uid &&
+        isValidLeaderboardEntry(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(entryId) &&
+        entryId == request.auth.uid &&
+        isValidLeaderboardEntry(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'soundName', 'region', 'boxStyle', 'splDb', 'battlesWon', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(entryId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    function isValidCommunityPreset(data) {
+      return data.keys().hasAll([
+          'ownerId', 'authorName', 'soundName', 'tagline', 'boxStyle',
+          'truckColorHex', 'accentColorHex', 'ledMode', 'ledColorHex',
+          'splPeakDb', 'likes', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'authorName', 'soundName', 'tagline', 'boxStyle',
+          'truckColorHex', 'accentColorHex', 'ledMode', 'ledColorHex',
+          'splPeakDb', 'likes', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 48 &&
+        data.soundName is string && data.soundName.size() >= 1 && data.soundName.size() <= 32 &&
+        data.tagline is string && data.tagline.size() <= 48 &&
+        data.boxStyle in ['cla', 'cbs', 'planar', 'turbo', 'scoop'] &&
+        isValidHexColor(data.truckColorHex) &&
+        isValidHexColor(data.accentColorHex) &&
+        data.ledMode in ['off', 'static', 'music_sync', 'rainbow', 'strobo'] &&
+        isValidHexColor(data.ledColorHex) &&
+        data.splPeakDb is number && data.splPeakDb >= 0 && data.splPeakDb <= 165 &&
+        data.likes is int && data.likes >= 0 && data.likes <= 1000000 &&
+        data.isPublic is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /community_presets/{presetId} {
+      allow get: if isValidId(presetId);
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerified() &&
+        isValidId(presetId) &&
+        isValidCommunityPreset(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().likes == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(presetId) &&
+        isValidCommunityPreset(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly([
+            'soundName', 'tagline', 'boxStyle', 'truckColorHex', 'accentColorHex',
+            'ledMode', 'ledColorHex', 'splPeakDb', 'isPublic', 'updatedAt'
+          ])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'updatedAt']) &&
+            incoming().likes == existing().likes + 1)
+        );
+      allow delete: if isVerified() && isValidId(presetId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    function isValidMultiplayerRoom(data) {
+      return data.keys().hasAll([
+          'roomCode', 'name', 'hostUid', 'hostName', 'mode', 'status',
+          'isPublic', 'playerCount', 'maxPlayers', 'winnerName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomCode', 'name', 'hostUid', 'hostName', 'mode', 'status',
+          'isPublic', 'playerCount', 'maxPlayers', 'winnerName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.roomCode is string && data.roomCode.size() >= 4 && data.roomCode.size() <= 10 &&
+        data.roomCode.matches('^[A-Z0-9]+$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 48 &&
+        data.hostUid is string && isValidId(data.hostUid) &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 48 &&
+        data.mode in ['konvoi', 'battle', 'cek_sound'] &&
+        data.status in ['waiting', 'active', 'finished'] &&
+        data.isPublic is bool &&
+        data.playerCount is int && data.playerCount >= 0 && data.playerCount <= 12 &&
+        data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 12 &&
+        data.winnerName is string && data.winnerName.size() <= 48 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMultiplayerPlayer(data, roomId) {
+      return data.keys().hasAll([
+          'roomId', 'ownerId', 'displayName', 'soundName', 'boxStyle',
+          'truckColorHex', 'accentColorHex', 'splDb', 'posX', 'posZ',
+          'ready', 'isHost', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomId', 'ownerId', 'displayName', 'soundName', 'boxStyle',
+          'truckColorHex', 'accentColorHex', 'splDb', 'posX', 'posZ',
+          'ready', 'isHost', 'createdAt', 'updatedAt'
+        ]) &&
+        data.roomId == roomId &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+        data.soundName is string && data.soundName.size() >= 1 && data.soundName.size() <= 32 &&
+        data.boxStyle in ['cla', 'cbs', 'planar', 'turbo', 'scoop'] &&
+        isValidHexColor(data.truckColorHex) &&
+        isValidHexColor(data.accentColorHex) &&
+        data.splDb is number && data.splDb >= 0 && data.splDb <= 165 &&
+        data.posX is number && data.posX >= -2000 && data.posX <= 2000 &&
+        data.posZ is number && data.posZ >= -2000 && data.posZ <= 2000 &&
+        data.ready is bool &&
+        data.isHost is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMultiplayerMessage(data, roomId) {
+      return data.keys().hasAll([
+          'roomId', 'ownerId', 'senderName', 'soundName', 'kind', 'text', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomId', 'ownerId', 'senderName', 'soundName', 'kind', 'text', 'createdAt'
+        ]) &&
+        data.roomId == roomId &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 48 &&
+        data.soundName is string && data.soundName.size() >= 1 && data.soundName.size() <= 32 &&
+        data.kind in ['radio', 'horn', 'system'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 140 &&
+        data.createdAt is timestamp;
+    }
+
+    match /multiplayer_rooms/{roomId} {
+      allow get: if isValidId(roomId);
+      allow list: if resource.data.isPublic == true && resource.data.status in ['waiting', 'active'];
+      allow create: if isVerified() &&
+        isValidId(roomId) &&
+        isValidMultiplayerRoom(incoming()) &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().status == 'waiting' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(roomId) &&
+        existing().status != 'finished' &&
+        isValidMultiplayerRoom(incoming()) &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().roomCode == existing().roomCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (existing().hostUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'mode', 'status', 'playerCount', 'winnerName', 'updatedAt'
+          ])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'updatedAt']) &&
+            (incoming().playerCount == existing().playerCount + 1 ||
+             incoming().playerCount == existing().playerCount - 1))
+        );
+      allow delete: if isVerified() && isValidId(roomId) && (existing().hostUid == request.auth.uid || isAdmin());
+
+      match /players/{playerId} {
+        allow get: if isValidId(roomId) && isValidId(playerId) &&
+          exists(/databases/$(database)/documents/multiplayer_rooms/$(roomId));
+        allow list: if isValidId(roomId) &&
+          exists(/databases/$(database)/documents/multiplayer_rooms/$(roomId)) &&
+          resource.data.roomId == roomId;
+        allow create: if isVerified() &&
+          isValidId(roomId) &&
+          isValidId(playerId) &&
+          playerId == request.auth.uid &&
+          exists(/databases/$(database)/documents/multiplayer_rooms/$(roomId)) &&
+          isValidMultiplayerPlayer(incoming(), roomId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerified() &&
+          isValidId(roomId) &&
+          isValidId(playerId) &&
+          playerId == request.auth.uid &&
+          exists(/databases/$(database)/documents/multiplayer_rooms/$(roomId)) &&
+          isValidMultiplayerPlayer(incoming(), roomId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'soundName', 'boxStyle', 'truckColorHex', 'accentColorHex',
+            'splDb', 'posX', 'posZ', 'ready', 'updatedAt'
+          ]);
+        allow delete: if isVerified() &&
+          isValidId(roomId) &&
+          isValidId(playerId) &&
+          exists(/databases/$(database)/documents/multiplayer_rooms/$(roomId)) &&
+          (playerId == request.auth.uid || isAdmin());
+      }
+
+      match /messages/{msgId} {
+        allow get: if isValidId(roomId) && isValidId(msgId) &&
+          exists(/databases/$(database)/documents/multiplayer_rooms/$(roomId));
+        allow list: if isValidId(roomId) &&
+          exists(/databases/$(database)/documents/multiplayer_rooms/$(roomId)) &&
+          resource.data.roomId == roomId;
+        allow create: if isVerified() &&
+          isValidId(roomId) &&
+          isValidId(msgId) &&
+          exists(/databases/$(database)/documents/multiplayer_rooms/$(roomId)) &&
+          isValidMultiplayerMessage(incoming(), roomId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() &&
+          isValidId(roomId) &&
+          isValidId(msgId) &&
+          exists(/databases/$(database)/documents/multiplayer_rooms/$(roomId)) &&
+          (existing().ownerId == request.auth.uid || isAdmin());
+      }
+    }
+  }
+}

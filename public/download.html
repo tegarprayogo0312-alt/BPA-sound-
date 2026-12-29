@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#09090b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="BPA Sound" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/pwa-192x192.png" />
+    <title>Install BPA SOUND SIMULATOR — Android, iOS &amp; Laptop/PC</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100dvh;
+        background: #09090b;
+        color: #f4f4f5;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 16px 32px;
+      }
+      .card {
+        width: 100%;
+        max-width: 520px;
+        background: #111216;
+        border: 1px solid #27272a;
+        border-radius: 20px;
+        padding: 24px 20px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      .icon {
+        width: 68px;
+        height: 68px;
+        border-radius: 16px;
+        border: 1.5px solid #f59e0b;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: #09090b;
+      }
+      .icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .title { font-size: 19px; font-weight: 800; color: #fbbf24; letter-spacing: 0.02em; }
+      .sub { font-size: 12px; color: #a1a1aa; margin-top: 3px; line-height: 1.4; }
+      .warn {
+        display: none;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.5);
+        border-radius: 12px;
+        padding: 12px;
+        font-size: 12px;
+        line-height: 1.5;
+        color: #fde68a;
+        margin-bottom: 14px;
+      }
+      .section {
+        border: 1px solid #27272a;
+        background: #18181b;
+        border-radius: 14px;
+        padding: 14px;
+        margin-bottom: 12px;
+      }
+      .section.active {
+        border-color: #f59e0b;
+        background: rgba(245, 158, 11, 0.08);
+      }
+      .section.active-sky {
+        border-color: #38bdf8;
+        background: rgba(56, 189, 248, 0.09);
+      }
+      .sec-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .sec-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #f4f4f5;
+      }
+      .badge-you {
+        display: none;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(245, 158, 11, 0.2);
+        border: 1px solid rgba(245, 158, 11, 0.6);
+        color: #fde68a;
+        font-size: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .sec-desc {
+        font-size: 12px;
+        color: #a1a1aa;
+        line-height: 1.5;
+        margin-bottom: 12px;
+      }
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 12px;
+        font-size: 13.5px;
+        font-weight: 800;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        transition: opacity 0.15s;
+      }
+      .btn:active { opacity: 0.85; }
+      .btn-ios { background: #f59e0b; color: #09090b; }
+      .btn-desktop { background: #38bdf8; color: #09090b; }
+      .btn-android { background: #10b981; color: #09090b; }
+      .btn-alt {
+        margin-top: 8px;
+        background: #27272a;
+        color: #e4e4e7;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 10px 12px;
+      }
+      ol {
+        margin-top: 10px;
+        padding-left: 18px;
+        font-size: 11.5px;
+        color: #d4d4d8;
+        line-height: 1.55;
+      }
+      ol li + li { margin-top: 3px; }
+      .foot {
+        text-align: center;
+        margin-top: 14px;
+        font-size: 11px;
+        color: #71717a;
+      }
+      .foot a { color: #38bdf8; text-decoration: none; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="head">
+        <div class="icon">
+          <img src="/apple-touch-icon.png" alt="BPA Sound Simulator" />
+        </div>
+        <div>
+          <div class="title">BPA SOUND SIMULATOR</div>
+          <div class="sub">BANGTO PRO AUDIO · V20.5.0 FULL REAL-LIFE<br />Installer Resmi Android, iOS (iPhone/iPad) &amp; Laptop/PC</div>
+        </div>
+      </div>
+
+      <div id="inapp-warn" class="warn">
+        <strong>Buka lewat Safari (iPhone/iPad):</strong> Browser dalam aplikasi (WhatsApp/TikTok/IG/Chrome) tidak bisa memasang profil iOS. Ketuk tombol <strong>⋯ / Safari</strong> di pojok layar untuk membuka halaman ini di <strong>Safari</strong>.
+      </div>
+
+      <section id="box-ios" class="section">
+        <div class="sec-head">
+          <div class="sec-title">iPhone &amp; iPad (iOS) — Pasang di Layar Utama</div>
+          <span id="badge-ios" class="badge-you">Perangkat Anda</span>
+        </div>
+        <div class="sec-desc">
+          Langsung memasang ikon aplikasi <strong>BPA Sound</strong> layar penuh (Full Screen) permanen di Home Screen iPhone/iPad tanpa App Store, tanpa komputer, dan tanpa kadaluarsa 7 hari.
+        </div>
+        <a href="/BPA_SOUND_SIMULATOR_iOS.mobileconfig" class="btn btn-ios">
+          Instal Aplikasi di iOS (.mobileconfig)
+        </a>
+        <ol>
+          <li>Ketuk tombol kuning di atas via <strong>Safari</strong> lalu pilih <strong>Izinkan (Allow)</strong>.</li>
+          <li>Buka <strong>Pengaturan (Settings)</strong> → ketuk <strong>Profil Diunduh</strong> → ketuk <strong>Instal</strong>.</li>
+          <li>Ikon <strong>BPA Sound</strong> otomatis terpasang di Home Screen &amp; siap dimainkan layar penuh!</li>
+        </ol>
+        <a href="/" class="btn btn-alt">Atau Buka di Safari → Share → Tambah ke Layar Utama</a>
+      </section>
+
+      <section id="box-desktop" class="section">
+        <div class="sec-head">
+          <div class="sec-title">Laptop &amp; PC (Windows 10/11 · MacBook · Chromebook)</div>
+          <span id="badge-desktop" class="badge-you">Perangkat Anda</span>
+        </div>
+        <div class="sec-desc">
+          Pasang sebagai aplikasi Desktop/Laptop mandiri (jendela aplikasi penuh tanpa tab browser, shortcut Start Menu / Desktop / Dock MacBook, mendukung mode offline &amp; akselerasi GPU 3D).
+        </div>
+        <button id="btn-desktop-install" type="button" class="btn btn-desktop" style="display:none;margin-bottom:8px;">
+          1-Klik Instal Aplikasi ke Laptop / PC Sekarang
+        </button>
+        <a id="btn-desktop-launch" href="/" class="btn btn-desktop">
+          Buka Game &amp; Klik Ikon Instal (⊕) di Kolom Alamat
+        </a>
+        <ol>
+          <li><strong>Windows / Chromebook (Chrome atau Microsoft Edge):</strong> Klik ikon <strong>⊕ (Instal BPA Live Sound Simulator)</strong> di pojok kanan kolom alamat browser, atau klik <strong>Menu (⋮) → Aplikasi → Instal situs ini sebagai aplikasi</strong>.</li>
+          <li><strong>MacBook / iMac (Safari macOS):</strong> Buka aplikasi lalu klik <strong>File → Add to Dock…</strong> di menu bar atas untuk memasang ikon di Dock Mac.</li>
+          <li>Ikon <strong>BPA Sound</strong> langsung muncul di Desktop / Start Menu / Dock &amp; bisa dibuka kapan saja!</li>
+        </ol>
+      </section>
+
+      <section id="box-android" class="section">
+        <div class="sec-head">
+          <div class="sec-title">Android — APK Resmi V20.5.0 (43,2 MB · Tanpa Password)</div>
+          <span id="badge-android" class="badge-you">Perangkat Anda</span>
+        </div>
+        <div class="sec-desc">
+          Unduh file <strong>BPA_SOUND_SIMULATOR.apk</strong> (Signed Release V20.5.0 FULL — <strong>langsung main tanpa masukkan password</strong>) lengkap dengan Grafik Real-Life Ultra HD, Optimasi Otomatis Anti Lag, Motor/Mobil/Truk PBR, Studio FOH, dan Full Map Trans-Jawa.
+        </div>
+        <a
+          id="btn-apk-local"
+          href="/release-artifacts/BPA_SOUND_SIMULATOR.apk"
+          style="display:none;margin-bottom:8px;"
+          class="btn btn-android"
+        >
+          Download Langsung APK Resmi (V20.5.0 FULL · 43,2 MB)
+        </a>
+        <a
+          id="btn-apk-gofile"
+          href="https://gofile.io/d/9rte4TqE"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-android"
+        >
+          Download APK V20.5.0 Full Real-Life Ultra HD (43,2 MB · Gofile)
+        </a>
+        <button id="btn-android-pwa" type="button" class="btn btn-alt" style="display:none;">
+          Atau 1-Klik Pasang Versi Ringan (PWA Chrome)
+        </button>
+        <a href="/?download=1" class="btn btn-alt">
+          Buka Portal Download &amp; Pamflet Resmi BPA V20.5 →
+        </a>
+      </section>
+
+      <div class="foot">
+        Ingin langsung main tanpa instal? <a href="/">Buka Game Sekarang →</a>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var ua = navigator.userAgent || '';
+        var maxTouch = navigator.maxTouchPoints || 0;
+        var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && maxTouch > 1);
+        var isAndroid = /Android/i.test(ua);
+        var isDesktop = !isIOS && !isAndroid;
+        var isSafari = /^((?!chrome|android|crios|fxios|edgios|fbav|instagram|line|tiktok|musically).)*safari/i.test(ua);
+
+        var boxIos = document.getElementById('box-ios');
+        var boxDesktop = document.getElementById('box-desktop');
+        var boxAndroid = document.getElementById('box-android');
+        var warn = document.getElementById('inapp-warn');
+
+        if (isIOS) {
+          boxIos.classList.add('active');
+          document.getElementById('badge-ios').style.display = 'inline-block';
+          if (!isSafari && warn) warn.style.display = 'block';
+        } else if (isAndroid) {
+          boxAndroid.classList.add('active');
+          document.getElementById('badge-android').style.display = 'inline-block';
+          boxAndroid.parentNode.insertBefore(boxAndroid, boxIos);
+        } else if (isDesktop) {
+          boxDesktop.classList.add('active-sky');
+          document.getElementById('badge-desktop').style.display = 'inline-block';
+          boxDesktop.parentNode.insertBefore(boxDesktop, boxIos);
+        }
+
+        var deferredPrompt = null;
+        var btnDesktopInstall = document.getElementById('btn-desktop-install');
+        var btnAndroidPwa = document.getElementById('btn-android-pwa');
+
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          deferredPrompt = e;
+          if (btnDesktopInstall) btnDesktopInstall.style.display = 'flex';
+          if (btnAndroidPwa) btnAndroidPwa.style.display = 'flex';
+        });
+
+        function triggerPwaInstall() {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.finally(function () {
+            deferredPrompt = null;
+            if (btnDesktopInstall) btnDesktopInstall.style.display = 'none';
+            if (btnAndroidPwa) btnAndroidPwa.style.display = 'none';
+          });
+        }
+
+        if (btnDesktopInstall) btnDesktopInstall.addEventListener('click', triggerPwaInstall);
+        if (btnAndroidPwa) btnAndroidPwa.addEventListener('click', triggerPwaInstall);
+
+        var localBtn = document.getElementById('btn-apk-local');
+        if (localBtn && typeof fetch === 'function') {
+          fetch('/release-artifacts/BPA_SOUND_SIMULATOR.apk', { method: 'HEAD' })
+            .then(function (res) {
+              var ct = (res.headers.get('content-type') || '').toLowerCase();
+              if (res.ok && (ct.indexOf('android') !== -1 || ct.indexOf('octet-stream') !== -1)) {
+                localBtn.style.display = 'flex';
+              }
+            })
+            .catch(function () {});
+        }
+      })();
+    </script>
+  </body>
+</html>

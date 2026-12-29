@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="id" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#09090b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="BPA Sound" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <title>BPA SOUND SIMULATOR</title>
+    <meta name="description" content="3D First-Person Live Sound System Operator Simulator recreating an authentic Indonesian outdoor stage, FOH digital mixer, DSP amplifier rack, horn-loaded speaker stacks, and interactive audio patching." />
+    <meta property="og:title" content="BPA Live Sound Simulator" />
+    <meta property="og:description" content="3D First-Person Live Sound System Operator Simulator recreating an authentic Indonesian outdoor stage, FOH digital mixer, DSP amplifier rack, horn-loaded speaker stacks, and interactive audio patching." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <style>
+      #bpa-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+          max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+        background-color: #06080d;
+        background-image:
+          radial-gradient(ellipse 80% 60% at 50% 24%, rgba(245, 158, 11, 0.14) 0%, transparent 62%),
+          radial-gradient(ellipse 70% 55% at 50% 82%, rgba(14, 165, 233, 0.12) 0%, transparent 64%),
+          linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+        color: #f4f4f5;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        opacity: 1;
+        transform: scale(1);
+        transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.42s ease;
+      }
+      #bpa-boot-splash.is-hidden {
+        opacity: 0;
+        transform: scale(1.025);
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .bpa-boot-card {
+        width: min(520px, 92vw);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: clamp(10px, 2.2vh, 18px);
+        padding: clamp(18px, 3.6vh, 30px) clamp(20px, 4vw, 36px);
+        border-radius: 20px;
+        background: linear-gradient(165deg, rgba(17, 24, 39, 0.9) 0%, rgba(9, 12, 20, 0.94) 100%);
+        border: 1px solid rgba(251, 191, 36, 0.24);
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.65),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+      .bpa-boot-brand-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .bpa-boot-logo {
+        width: clamp(60px, 11vh, 78px);
+        height: clamp(60px, 11vh, 78px);
+        border-radius: 16px;
+        border: 1.5px solid rgba(251, 191, 36, 0.7);
+        background: linear-gradient(145deg, #181c26 0%, #090b10 100%);
+        box-shadow: 0 0 28px rgba(245, 158, 11, 0.32), inset 0 0 16px rgba(56, 189, 248, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        overflow: hidden;
+      }
+      .bpa-boot-logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .bpa-boot-welcome {
+        font-size: clamp(10px, 1.5vh, 12px);
+        font-weight: 700;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #7dd3fc;
+        margin-bottom: 3px;
+      }
+      .bpa-boot-title {
+        font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+        font-size: clamp(20px, 3.4vw, 29px);
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        line-height: 1.1;
+        color: #fbbf24;
+        text-shadow: 0 2px 18px rgba(245, 158, 11, 0.35);
+      }
+      .bpa-boot-dev {
+        font-size: clamp(10px, 1.4vh, 12px);
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        color: #e2e8f0;
+        opacity: 0.92;
+      }
+      .bpa-boot-eq {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 5px;
+        height: clamp(22px, 4vh, 30px);
+        padding: 2px 0;
+      }
+      .bpa-boot-eq span {
+        width: 4px;
+        height: 100%;
+        border-radius: 3px;
+        transform-origin: bottom center;
+        background: linear-gradient(180deg, #38bdf8 0%, #fbbf24 55%, #f59e0b 100%);
+        animation: bpaEqBounce 1.1s ease-in-out infinite alternate;
+      }
+      .bpa-boot-eq span:nth-child(1) { animation-delay: 0.05s; }
+      .bpa-boot-eq span:nth-child(2) { animation-delay: 0.22s; }
+      .bpa-boot-eq span:nth-child(3) { animation-delay: 0.38s; }
+      .bpa-boot-eq span:nth-child(4) { animation-delay: 0.14s; }
+      .bpa-boot-eq span:nth-child(5) { animation-delay: 0.45s; }
+      .bpa-boot-eq span:nth-child(6) { animation-delay: 0.28s; }
+      .bpa-boot-eq span:nth-child(7) { animation-delay: 0.09s; }
+      .bpa-boot-eq span:nth-child(8) { animation-delay: 0.33s; }
+      .bpa-boot-eq span:nth-child(9) { animation-delay: 0.18s; }
+      @keyframes bpaEqBounce {
+        0% { transform: scaleY(0.22); opacity: 0.55; }
+        50% { transform: scaleY(0.75); opacity: 0.9; }
+        100% { transform: scaleY(1); opacity: 1; }
+      }
+      .bpa-boot-progress-wrap {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .bpa-boot-meta {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      #bpa-boot-status {
+        font-size: clamp(11px, 1.5vh, 13px);
+        font-weight: 500;
+        color: #cbd5e1;
+        letter-spacing: 0.02em;
+        text-align: left;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #bpa-boot-pct {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(16px, 2.5vh, 21px);
+        font-weight: 700;
+        color: #fbbf24;
+        letter-spacing: 0.04em;
+        flex-shrink: 0;
+      }
+      .bpa-boot-track {
+        width: 100%;
+        height: 10px;
+        border-radius: 6px;
+        background: rgba(15, 23, 42, 0.95);
+        overflow: hidden;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65);
+      }
+      #bpa-boot-bar {
+        width: 100%;
+        height: 100%;
+        border-radius: 5px;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 48%, #38bdf8 100%);
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+        will-change: transform;
+      }
+    </style>
+  </head>
+  <body class="bg-zinc-950 text-zinc-100 overflow-hidden select-none touch-none">
+    <div id="bpa-boot-splash" aria-label="Selamat Datang di BPA Sound Simulator">
+      <div class="bpa-boot-card">
+        <div class="bpa-boot-brand-row">
+          <div class="bpa-boot-logo">
+            <img src="/bpa-uptodown-icon-512.png" alt="BPA Sound Simulator Icon" />
+          </div>
+          <div style="text-align: left;">
+            <div class="bpa-boot-welcome">V20.5 · ULTRA HD REAL-LIFE EDITION</div>
+            <div class="bpa-boot-title">BPA SOUND SIMULATOR</div>
+            <div class="bpa-boot-dev">BANGTO PRO AUDIO · V20.5 FULL REALISM</div>
+          </div>
+        </div>
+
+        <div class="bpa-boot-eq" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <div class="bpa-boot-progress-wrap">
+          <div class="bpa-boot-meta">
+            <div id="bpa-boot-status">Memuat Material PBR, Atmosfer &amp; Lapangan...</div>
+            <div id="bpa-boot-pct">0%</div>
+          </div>
+          <div class="bpa-boot-track"><div id="bpa-boot-bar"></div></div>
+        </div>
+
+        <button
+          id="bpa-boot-retry"
+          type="button"
+          style="display:none;margin-top:6px;padding:8px 16px;border-radius:10px;border:1px solid rgba(251,191,36,0.45);background:rgba(245,158,11,0.16);color:#fde68a;font-size:12px;font-weight:700;cursor:pointer;"
+        >
+          Muat Ulang &amp; Bersihkan Cache
+        </button>
+      </div>
+    </div>
+    <script>
+      (function () {
+        // Tangkap prompt instalasi PWA sejak awal untuk Laptop/PC (Chrome/Edge) & Android
+        window.__bpaDeferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          window.__bpaDeferredInstallPrompt = e;
+          window.dispatchEvent(new Event('bpa-install-ready'));
+        });
+        window.addEventListener('appinstalled', function () {
+          window.__bpaDeferredInstallPrompt = null;
+          window.dispatchEvent(new Event('bpa-install-done'));
+        });
+
+        // 1. Bersihkan sisa storage lama yang masih menyimpan gate password tanpa menghapus SW PWA
+        try {
+          ['bpa_app_auth_v1', 'bpa_app_password', 'bpa_password_ok', 'bpa_gate_unlocked'].forEach(function (k) {
+            try { localStorage.removeItem(k); } catch (e) {}
+            try { sessionStorage.removeItem(k); } catch (e) {}
+          });
+
+          var RESET_FLAG = 'bpa_cache_reset_v20_2';
+          var needsReset = false;
+          try {
+            needsReset = localStorage.getItem(RESET_FLAG) !== '1';
+          } catch (e) {}
+
+          if (needsReset) {
+            try { localStorage.setItem(RESET_FLAG, '1'); } catch (e) {}
+            if ('caches' in window && caches.keys) {
+              caches.keys().then(function (keys) {
+                return Promise.all(
+                  keys
+                    .filter(function (k) { return k.indexOf('bpa-pages-') === -1 && k.indexOf('workbox') === -1; })
+                    .map(function (k) { return caches.delete(k); })
+                );
+              }).catch(function () {});
+            }
+          }
+        } catch (e) {}
+
+        var hidden = false;
+        var hideRequested = false;
+        var displayPct = 0;
+        var targetPct = 8;
+        var rafId = 0;
+
+        function renderProgress() {
+          var bar = document.getElementById('bpa-boot-bar');
+          var pctEl = document.getElementById('bpa-boot-pct');
+          var rounded = Math.round(displayPct);
+          if (bar) {
+            bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, displayPct / 100)).toFixed(4) + ')';
+          }
+          if (pctEl) {
+            pctEl.textContent = rounded + '%';
+          }
+        }
+
+        function performHide() {
+          if (hidden) return;
+          hidden = true;
+          cancelAnimationFrame(rafId);
+          var el = document.getElementById('bpa-boot-splash');
+          if (!el) return;
+          el.classList.add('is-hidden');
+          window.setTimeout(function () {
+            if (el && el.parentNode) el.parentNode.removeChild(el);
+          }, 460);
+        }
+
+        var lastStepTs = 0;
+
+        function stepLoop(ts) {
+          var dtSec = lastStepTs ? Math.min(0.25, Math.max(0.016, (ts - lastStepTs) / 1000)) : 0.016;
+          lastStepTs = ts || performance.now();
+          var rate = hideRequested ? 14.0 : 5.5;
+          var alpha = 1 - Math.exp(-rate * dtSec);
+          var diff = targetPct - displayPct;
+          if (Math.abs(diff) < 0.4) {
+            displayPct = targetPct;
+          } else {
+            displayPct += Math.max(hideRequested ? 120 * dtSec : 22 * dtSec, diff * alpha);
+            if (displayPct > targetPct) displayPct = targetPct;
+          }
+          renderProgress();
+
+          if (hideRequested && displayPct >= 99.5) {
+            displayPct = 100;
+            renderProgress();
+            window.setTimeout(performHide, 140);
+            return;
+          }
+          if (!hidden) {
+            rafId = requestAnimationFrame(stepLoop);
+          }
+        }
+
+        renderProgress();
+        rafId = requestAnimationFrame(stepLoop);
+
+        window.__bpaSetBootProgress = function (pct, text) {
+          if (typeof pct === 'number') {
+            targetPct = Math.max(targetPct, Math.min(100, pct));
+          }
+          var st = document.getElementById('bpa-boot-status');
+          if (st && text) {
+            st.textContent = text;
+          }
+        };
+
+        window.__bpaHideBootSplash = function () {
+          if (hideRequested || hidden) return;
+          hideRequested = true;
+          targetPct = 100;
+          var st = document.getElementById('bpa-boot-status');
+          if (st) {
+            st.textContent = 'Siap Ngesound! Memasuki Lapangan...';
+          }
+          window.setTimeout(function () {
+            if (!hidden) {
+              displayPct = 100;
+              renderProgress();
+              performHide();
+            }
+          }, 420);
+        };
+
+        var retryBtn = document.getElementById('bpa-boot-retry');
+        if (retryBtn) {
+          retryBtn.addEventListener('click', function () {
+            try {
+              localStorage.removeItem('bpa_cache_reset_v20_1');
+            } catch (e) {}
+            if ('caches' in window && caches.keys) {
+              caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+              }).finally(function () {
+                window.location.reload();
+              });
+            } else {
+              window.location.reload();
+            }
+          });
+        }
+
+        function showBootError(msg) {
+          var st = document.getElementById('bpa-boot-status');
+          if (st) {
+            st.textContent = msg || 'Gagal memuat tampilan 3D. Ketuk tombol di bawah untuk muat ulang.';
+          }
+          if (retryBtn) {
+            retryBtn.style.display = 'inline-block';
+          }
+        }
+
+        window.addEventListener('error', function (ev) {
+          if (!hidden) {
+            var m = ev && ev.message ? String(ev.message) : '';
+            showBootError(m ? 'Kendala muat (' + m.slice(0, 64) + '). Ketuk Muat Ulang.' : '');
+          }
+        });
+
+        window.addEventListener('unhandledrejection', function (ev) {
+          if (!hidden) {
+            var reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : '';
+            showBootError(reason ? 'Kendala muat (' + reason.slice(0, 64) + '). Ketuk Muat Ulang.' : '');
+          }
+        });
+
+        // Jangan pernah sembunyikan splash ke layar hitam jika 3D belum siap; tampilkan tombol muat ulang bila >18 detik
+        window.setTimeout(function () {
+          if (!hidden && !hideRequested && retryBtn) {
+            retryBtn.style.display = 'inline-block';
+          }
+        }, 18000);
+      })();
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

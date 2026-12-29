@@ -1,0 +1,428 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized operator admin record",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "Admin role identifier",
+          "maxLength": 32
+        }
+      },
+      "required": ["role"]
+    },
+    "StageLayout": {
+      "title": "StageLayout",
+      "description": "3D sound system stage layout and audio DSP preset",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Layout display title",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the creator/owner",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "boxes": {
+          "type": "array",
+          "description": "Array of 3D equipment boxes and coordinates"
+        },
+        "audioFx": {
+          "type": "object",
+          "description": "Optional audio FX preset parameters"
+        },
+        "dspState": {
+          "type": "object",
+          "description": "Optional DLMS crossover and 15-band GEQ preset"
+        },
+        "revision": {
+          "type": "integer",
+          "description": "Monotonically increasing layout revision number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": ["title", "ownerId", "boxes", "revision", "createdAt", "updatedAt"]
+    },
+    "CrewPayrollLedger": {
+      "title": "CrewPayrollLedger",
+      "description": "Kas BPA balance and payroll/wage payment records for crew and villagers",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the ledger owner",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kasSaldo": {
+          "type": "number",
+          "description": "Current Kas BPA cash balance in IDR"
+        },
+        "totalSpent": {
+          "type": "number",
+          "description": "Total salary and bonus payments disbursed in IDR"
+        },
+        "paidCountById": {
+          "type": "object",
+          "description": "Count of payments per person ID"
+        },
+        "totalReceivedById": {
+          "type": "object",
+          "description": "Total IDR received per person ID"
+        },
+        "lastPaidAtById": {
+          "type": "object",
+          "description": "Last payment timestamp in ms per person ID"
+        },
+        "history": {
+          "type": "array",
+          "description": "Recent payroll, rental job, owner salary, and wife allowance transaction records"
+        },
+        "simDay": {
+          "type": "integer",
+          "description": "Current simulation calendar day of month (1..30)"
+        },
+        "simMonth": {
+          "type": "integer",
+          "description": "Current simulation calendar month index (1+)"
+        },
+        "paidMonthsByCrewId": {
+          "type": "object",
+          "description": "Last paid month number per Gudang crew ID"
+        },
+        "ownerBalance": {
+          "type": "number",
+          "description": "Owner personal wallet balance in IDR"
+        },
+        "ownerMonthlySalary": {
+          "type": "number",
+          "description": "Configured monthly salary for Owner in IDR"
+        },
+        "ownerTotalEarned": {
+          "type": "number",
+          "description": "Cumulative Owner earnings in IDR"
+        },
+        "totalGrossRevenue": {
+          "type": "number",
+          "description": "Cumulative gross revenue earned from completed sound rental jobs in IDR"
+        },
+        "completedJobCount": {
+          "type": "integer",
+          "description": "Total number of completed sound rental jobs"
+        },
+        "ownerPaidMonths": {
+          "type": "object",
+          "description": "Map of month index to boolean indicating Owner monthly salary claimed"
+        },
+        "wifeAllowancePaidMonths": {
+          "type": "object",
+          "description": "Map of month index to boolean indicating wife monthly allowance paid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "ownerId",
+        "kasSaldo",
+        "totalSpent",
+        "paidCountById",
+        "totalReceivedById",
+        "lastPaidAtById",
+        "history",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FactoryProductionRecord": {
+      "title": "FactoryProductionRecord",
+      "description": "BPA Audio factory shift schedule, production progress, and manufactured inventory",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the factory owner",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shiftControlMode": {
+          "type": "string",
+          "description": "Shift rotation mode: auto, s1, s2, s3, or lembur_all",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "activeProductId": {
+          "type": "string",
+          "description": "Currently active manufacturing product ID",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "productionProgress": {
+          "type": "number",
+          "description": "Current batch completion percentage (0..100)"
+        },
+        "isLineRunning": {
+          "type": "boolean",
+          "description": "Whether factory production conveyor is actively running"
+        },
+        "stockByProduct": {
+          "type": "object",
+          "description": "Finished sound gear stock counts keyed by product ID"
+        },
+        "totalProduced": {
+          "type": "number",
+          "description": "Total sound system units manufactured"
+        },
+        "totalSoldRevenue": {
+          "type": "number",
+          "description": "Total factory sales revenue deposited into Kas BPA in IDR"
+        },
+        "pendingPickups": {
+          "type": "array",
+          "description": "Pending buyer pickup truck orders awaiting loading and payment settlement"
+        },
+        "logs": {
+          "type": "array",
+          "description": "Recent manufacturing, deployment, and sales log entries"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "ownerId",
+        "shiftControlMode",
+        "activeProductId",
+        "productionProgress",
+        "isLineRunning",
+        "stockByProduct",
+        "totalProduced",
+        "totalSoldRevenue",
+        "logs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApkReleasesCatalog": {
+      "title": "ApkReleasesCatalog",
+      "description": "Publicly readable catalog of downloadable APK versions managed by admin",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the admin who published the release catalog",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "latestVersion": {
+          "type": "string",
+          "description": "Recommended latest version string (e.g. 2.1.0)",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "releases": {
+          "type": "array",
+          "description": "Ordered list of selectable APK versions with download URLs and changelogs"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": ["ownerId", "latestVersion", "releases", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Global Battle Sound SPL leaderboard record owned by a verified player",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "soundName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "region": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "boxStyle": { "type": "string", "minLength": 3, "maxLength": 12 },
+        "splDb": { "type": "number" },
+        "battlesWon": { "type": "integer" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "soundName", "region", "boxStyle", "splDb", "battlesWon", "isPublic", "createdAt", "updatedAt"]
+    },
+    "CommunityPreset": {
+      "title": "CommunityPreset",
+      "description": "User-shared truck livery and speaker box preset",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "soundName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "tagline": { "type": "string", "maxLength": 48 },
+        "boxStyle": { "type": "string", "minLength": 3, "maxLength": 12 },
+        "truckColorHex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "accentColorHex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "ledMode": { "type": "string", "minLength": 3, "maxLength": 16 },
+        "ledColorHex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "splPeakDb": { "type": "number" },
+        "likes": { "type": "integer" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "authorName", "soundName", "tagline", "boxStyle", "truckColorHex", "accentColorHex", "ledMode", "ledColorHex", "splPeakDb", "likes", "isPublic", "createdAt", "updatedAt"]
+    },
+    "MultiplayerRoom": {
+      "title": "MultiplayerRoom",
+      "description": "Public or private convoy/battle room hosted by a verified user",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "hostUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "mode": { "type": "string" },
+        "status": { "type": "string" },
+        "isPublic": { "type": "boolean" },
+        "playerCount": { "type": "integer" },
+        "maxPlayers": { "type": "integer" },
+        "winnerName": { "type": "string", "maxLength": 48 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomCode", "name", "hostUid", "hostName", "mode", "status", "isPublic", "playerCount", "maxPlayers", "winnerName", "createdAt", "updatedAt"]
+    },
+    "MultiplayerPlayer": {
+      "title": "MultiplayerPlayer",
+      "description": "Active participant presence inside a multiplayer room",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "soundName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "boxStyle": { "type": "string", "minLength": 3, "maxLength": 12 },
+        "truckColorHex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "accentColorHex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "splDb": { "type": "number" },
+        "posX": { "type": "number" },
+        "posZ": { "type": "number" },
+        "ready": { "type": "boolean" },
+        "isHost": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "ownerId", "displayName", "soundName", "boxStyle", "truckColorHex", "accentColorHex", "splDb", "posX", "posZ", "ready", "isHost", "createdAt", "updatedAt"]
+    },
+    "MultiplayerMessage": {
+      "title": "MultiplayerMessage",
+      "description": "Quick radio HT chat message inside a multiplayer room",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "soundName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "kind": { "type": "string" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "ownerId", "senderName", "soundName", "kind", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin privilege lookup records keyed by UID"
+    },
+    "/layouts/{layoutId}": {
+      "schema": { "$ref": "#/entities/StageLayout" },
+      "description": "Shared public stage layout (e.g. public_stage) synced live across Preview and Published links"
+    },
+    "/users/{userId}/layouts/{layoutId}": {
+      "schema": { "$ref": "#/entities/StageLayout" },
+      "description": "Personal cloud layout backups owned by each authenticated user"
+    },
+    "/users/{userId}/payroll/{docId}": {
+      "schema": { "$ref": "#/entities/CrewPayrollLedger" },
+      "description": "Personal crew payroll & Kas BPA ledger owned by each authenticated user"
+    },
+    "/users/{userId}/factory/{docId}": {
+      "schema": { "$ref": "#/entities/FactoryProductionRecord" },
+      "description": "Personal BPA Audio factory shift & inventory state owned by each authenticated user"
+    },
+    "/app_config/{docId}": {
+      "schema": { "$ref": "#/entities/ApkReleasesCatalog" },
+      "description": "Publicly readable APK version download catalog (apk_releases) managed exclusively by admin"
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public Battle Sound SPL leaderboard records"
+    },
+    "/community_presets/{presetId}": {
+      "schema": { "$ref": "#/entities/CommunityPreset" },
+      "description": "Public community sound livery and box presets"
+    },
+    "/multiplayer_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/MultiplayerRoom" },
+      "description": "Multiplayer convoy and battle rooms"
+    },
+    "/multiplayer_rooms/{roomId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/MultiplayerPlayer" },
+      "description": "Connected players inside a multiplayer room"
+    },
+    "/multiplayer_rooms/{roomId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/MultiplayerMessage" },
+      "description": "Quick radio HT messages inside a multiplayer room"
+    }
+  }
+}

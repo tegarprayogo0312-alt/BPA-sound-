@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="55%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#09090b" />
+    </radialGradient>
+    <linearGradient id="amberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <linearGradient id="cabGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#27272a" />
+      <stop offset="100%" stop-color="#111113" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full Background -->
+  <rect width="512" height="512" rx="96" fill="url(#bgGlow)" />
+  <rect x="14" y="14" width="484" height="484" rx="84" fill="none" stroke="#f59e0b" stroke-opacity="0.28" stroke-width="4" />
+
+  <!-- Acoustic Soundwave Arcs -->
+  <path d="M 102 182 Q 62 256 102 330" fill="none" stroke="url(#cyanGrad)" stroke-width="14" stroke-linecap="round" opacity="0.85" />
+  <path d="M 70 148 Q 18 256 70 364" fill="none" stroke="url(#cyanGrad)" stroke-width="10" stroke-linecap="round" opacity="0.45" />
+  <path d="M 410 182 Q 450 256 410 330" fill="none" stroke="url(#cyanGrad)" stroke-width="14" stroke-linecap="round" opacity="0.85" />
+  <path d="M 442 148 Q 494 256 442 364" fill="none" stroke="url(#cyanGrad)" stroke-width="10" stroke-linecap="round" opacity="0.45" />
+
+  <!-- Pro Audio Double-18" Speaker Cabinet -->
+  <rect x="142" y="76" width="228" height="360" rx="22" fill="url(#cabGrad)" stroke="#52525b" stroke-width="6" />
+  <rect x="156" y="90" width="200" height="332" rx="14" fill="#09090b" stroke="#27272a" stroke-width="3" />
+
+  <!-- Top Horn Driver Slot -->
+  <rect x="176" y="108" width="160" height="46" rx="8" fill="#18181b" stroke="url(#amberGrad)" stroke-width="3" />
+  <rect x="194" y="121" width="124" height="20" rx="4" fill="#09090b" />
+  <line x1="214" y1="121" x2="214" y2="141" stroke="#f59e0b" stroke-width="3" opacity="0.7" />
+  <line x1="256" y1="121" x2="256" y2="141" stroke="#f59e0b" stroke-width="3" opacity="0.7" />
+  <line x1="298" y1="121" x2="298" y2="141" stroke="#f59e0b" stroke-width="3" opacity="0.7" />
+
+  <!-- Upper 18" Subwoofer Cone -->
+  <circle cx="256" cy="224" r="56" fill="#18181b" stroke="#71717a" stroke-width="5" />
+  <circle cx="256" cy="224" r="44" fill="#09090b" stroke="#f59e0b" stroke-width="3" stroke-opacity="0.75" />
+  <circle cx="256" cy="224" r="19" fill="url(#amberGrad)" />
+  <circle cx="256" cy="224" r="7" fill="#09090b" />
+
+  <!-- Lower 18" Subwoofer Cone -->
+  <circle cx="256" cy="348" r="56" fill="#18181b" stroke="#71717a" stroke-width="5" />
+  <circle cx="256" cy="348" r="44" fill="#09090b" stroke="#38bdf8" stroke-width="3" stroke-opacity="0.75" />
+  <circle cx="256" cy="348" r="19" fill="url(#cyanGrad)" />
+  <circle cx="256" cy="348" r="7" fill="#09090b" />
+
+  <!-- BPA Badge Pill at Bottom -->
+  <rect x="196" y="424" width="120" height="36" rx="10" fill="url(#amberGrad)" />
+  <text x="256" y="449" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="24" letter-spacing="3" fill="#09090b">BPA</text>
+</svg>

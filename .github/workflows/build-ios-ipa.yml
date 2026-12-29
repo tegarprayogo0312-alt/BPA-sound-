@@ -1,0 +1,58 @@
+name: Build iOS IPA (Unsigned Native App)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Web App
+        run: npm run build
+
+      - name: Sync Capacitor iOS & Prepare 1024x1024 App Icon
+        run: |
+          npx cap sync ios
+          sips -s format png -z 1024 1024 public/pwa-512x512.png --out ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+
+      - name: Build Native iOS App (Unsigned .ipa for AltStore/Sideloadly/TrollStore/ESign)
+        working-directory: ios/App
+        run: |
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+          mkdir -p Payload ../../release-artifacts
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
+          zip -qry ../../release-artifacts/BPA_SOUND_SIMULATOR.ipa Payload
+          ls -lh ../../release-artifacts/BPA_SOUND_SIMULATOR.ipa
+
+      - name: Upload Downloadable iOS IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BPA_SOUND_SIMULATOR-iOS-IPA
+          path: |
+            release-artifacts/BPA_SOUND_SIMULATOR.ipa
+            public/BPA_SOUND_SIMULATOR_iOS.mobileconfig
+          retention-days: 30

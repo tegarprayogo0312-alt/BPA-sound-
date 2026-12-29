@@ -1,0 +1,6 @@
+{
+  "name": "BPA Live Sound Simulator",
+  "description": "3D First-Person Live Sound System Operator Simulator recreating an authentic Indonesian outdoor stage, FOH digital mixer, DSP amplifier rack, horn-loaded speaker stacks, and interactive audio patching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
