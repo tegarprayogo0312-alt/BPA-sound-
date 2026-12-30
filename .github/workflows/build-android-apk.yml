@@ -6,18 +6,19 @@ on:
   workflow_dispatch:
     inputs:
       edition:
-        description: 'Edition to build (both, v20, v10)'
+        description: 'Edition to build (v40, both, v10)'
         required: false
-        default: 'both'
+        default: 'v40'
         type: choice
         options:
+          - v40
           - both
-          - v20
           - v10
 
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,7 +27,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -37,36 +37,48 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Install Android SDK Platform 36 & Build Tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Build & Sign V40.0 FULL Release + Debug APKs & AAB
-        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.edition == 'both' || github.event.inputs.edition == 'v20' }}
+        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.edition == 'v40' || github.event.inputs.edition == 'both' }}
         run: |
           npm run build
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug assembleRelease bundleRelease -PbpaEdition=v20
+          ./gradlew assembleDebug assembleRelease bundleRelease -PbpaEdition=v20 \
+            -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+            --max-workers=4
           mkdir -p ../release-artifacts
-          cp app/build/outputs/apk/debug/app-debug.apk ../release-artifacts/BPA_SOUND_SIMULATOR-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../release-artifacts/BPA_SOUND_SIMULATOR_V40-debug.apk
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then
             cp app/build/outputs/apk/release/app-release.apk ../release-artifacts/BPA_SOUND_SIMULATOR.apk
           else
-            keytool -genkeypair -v -keystore release.keystore -alias bpa_sound -keyalg RSA -keysize 2048 -validity 10000 -storepass bpasound2026 -keypass bpasound2026 -dname "CN=BPA SOUND SIMULATOR, OU=BANGTO PRO AUDIO, O=BANGTO PRO AUDIO, C=ID"
+            if [ ! -f release.keystore ]; then
+              keytool -genkeypair -v -keystore release.keystore -alias bpa_sound -keyalg RSA -keysize 2048 -validity 10000 -storepass bpasound2026 -keypass bpasound2026 -dname "CN=BPA SOUND SIMULATOR, OU=BANGTO PRO AUDIO, O=BANGTO PRO AUDIO, C=ID"
+            fi
             BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
             "$BUILD_TOOLS_DIR/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
             "$BUILD_TOOLS_DIR/apksigner" sign --ks release.keystore --ks-pass pass:bpasound2026 --key-pass pass:bpasound2026 --ks-key-alias bpa_sound --out ../release-artifacts/BPA_SOUND_SIMULATOR.apk app-release-aligned.apk
           fi
           cp app/build/outputs/bundle/release/app-release.aab ../release-artifacts/BPA_SOUND_SIMULATOR.aab
+          ls -lh ../release-artifacts/
 
-      - name: Build & Sign Standalone V10 APK (Terpisah untuk Jualan V10)
-        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.edition == 'both' || github.event.inputs.edition == 'v10' }}
+      - name: Build & Sign Standalone V10 APK (Optional)
+        if: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.edition == 'both' || github.event.inputs.edition == 'v10') }}
         run: |
           npm run cap:sync:v10
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug assembleRelease -PbpaEdition=v10
+          ./gradlew assembleDebug assembleRelease -PbpaEdition=v10 \
+            -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+            --max-workers=4
           mkdir -p ../release-artifacts
           cp app/build/outputs/apk/debug/app-debug.apk ../release-artifacts/BPA_SOUND_V10-debug.apk
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then
@@ -79,11 +91,32 @@ jobs:
             "$BUILD_TOOLS_DIR/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-v10-aligned.apk
             "$BUILD_TOOLS_DIR/apksigner" sign --ks release.keystore --ks-pass pass:bpasound2026 --key-pass pass:bpasound2026 --ks-key-alias bpa_sound --out ../release-artifacts/BPA_SOUND_V10.apk app-release-v10-aligned.apk
           fi
+          ls -lh ../release-artifacts/
+
+      - name: Auto-Upload V40 APK to Gofile
+        if: ${{ hashFiles('release-artifacts/BPA_SOUND_SIMULATOR.apk') != '' }}
+        continue-on-error: true
+        run: |
+          SERVER=$(curl -sS https://api.gofile.io/servers | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.data.servers[0].name || '');")
+          echo "Using Gofile server: $SERVER"
+          RESP=$(curl -sS -F "file=@release-artifacts/BPA_SOUND_SIMULATOR.apk" "https://${SERVER}.gofile.io/contents/uploadfile")
+          echo "$RESP"
+          LINK=$(echo "$RESP" | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log((d.data && d.data.downloadPage) || '');")
+          SIZE=$(du -h release-artifacts/BPA_SOUND_SIMULATOR.apk | awk '{print $1}')
+          {
+            echo "## BPA SOUND SIMULATOR V40.0 APK"
+            echo "- **Ukuran APK:** ${SIZE}"
+            if [ -n "$LINK" ]; then
+              echo "- **Link Gofile:** ${LINK}"
+            else
+              echo "- Gofile upload tidak mengembalikan link — unduh langsung dari bagian Artifacts di bawah."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Downloadable APK & AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: BPA_SOUND_SIMULATOR-Android
+          name: BPA_SOUND_SIMULATOR-Android-V40
           path: |
             release-artifacts/BPA_SOUND_*.apk
             release-artifacts/BPA_SOUND_*.aab
