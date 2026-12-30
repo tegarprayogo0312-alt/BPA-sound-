@@ -10,8 +10,8 @@ android {
         applicationId isV10Edition ? "com.bpa.livesoundsimulator.v10" : "com.bpa.livesoundsimulator"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode isV10Edition ? 10 : 25
-        versionName isV10Edition ? "10.0.0" : "20.5.0"
+        versionCode isV10Edition ? 10 : 40
+        versionName isV10Edition ? "10.0.0" : "40.0.0"
         manifestPlaceholders = [appLabel: isV10Edition ? "BPA SOUND V10" : "BPA SOUND SIMULATOR"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
