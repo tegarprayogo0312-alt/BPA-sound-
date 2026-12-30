@@ -118,14 +118,9 @@ jobs:
           SIZE=$(du -h release-artifacts/BPA_SOUND_SIMULATOR_V40.apk | awk '{print $1}')
           DIRECT_URL="https://github.com/${{ github.repository }}/releases/download/v40.0.0/BPA_SOUND_SIMULATOR_V40.apk"
           GOFILE_LINK=""
-          SERVER_JSON=$(curl -sS --max-time 20 https://api.gofile.io/servers || true)
-          echo "Gofile servers: $SERVER_JSON"
-          SERVER=$(echo "$SERVER_JSON" | node -e "try{const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log((d.data&&d.data.servers&&d.data.servers[0]&&d.data.servers[0].name)||'');}catch{console.log('');}")
-          if [ -n "$SERVER" ]; then
-            RESP=$(curl -sS --max-time 180 -F "file=@release-artifacts/BPA_SOUND_SIMULATOR_V40.apk" "https://${SERVER}.gofile.io/contents/uploadfile" || true)
-            echo "Gofile upload: $RESP"
-            GOFILE_LINK=$(echo "$RESP" | node -e "try{const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log((d.data&&d.data.downloadPage)||'');}catch{console.log('');}")
-          fi
+          RESP=$(curl -sS --max-time 180 -F "file=@release-artifacts/BPA_SOUND_SIMULATOR_V40.apk" "https://upload.gofile.io/uploadfile" || true)
+          echo "Gofile upload: $RESP"
+          GOFILE_LINK=$(echo "$RESP" | node -e "try{const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log((d.data&&d.data.downloadPage)||'');}catch{console.log('');}")
           {
             echo "## BPA SOUND SIMULATOR V40.0.0 — LINK DOWNLOAD LANGSUNG (.APK)"
             echo "- **Ukuran APK:** ${SIZE}"

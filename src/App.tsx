@@ -7886,7 +7886,7 @@ export default function App() {
     if (!displays) return;
     soundEngine.playClickSound(520);
     setStageVideoState(displays.clearCustomVideotronVideo());
-    showNoticeToast('Layar Panggung kembali ke Visual Spektrum BPA V20');
+    showNoticeToast('Layar Panggung kembali ke Visual Spektrum BPA V40.0');
   }, [showNoticeToast]);
 
   const handleTriggerCo2Burst = useCallback(() => {

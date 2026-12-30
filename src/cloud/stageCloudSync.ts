@@ -902,7 +902,7 @@ export const PERMANENT_DOWNLOAD_PORTAL_URL =
 export const PERMANENT_MOBILE_INSTALLER_URL =
   'https://ais-pre-kqs5i2bj5jh76gwxcjdjmv-228567500791.asia-east1.run.app/download.html';
 
-export const GOFILE_APK_DOWNLOAD_URL = 'https://gofile.io/d/9rte4TqE';
+export const GOFILE_APK_DOWNLOAD_URL = 'https://gofile.io/d/29YsUmXv';
 
 export const GOFILE_PROMO_VIDEO_URL = 'https://gofile.io/d/xk7PQKWC';
 
@@ -927,14 +927,24 @@ export interface ApkReleasesCatalog {
 
 export const DEFAULT_APK_RELEASES: ApkReleaseEntry[] = [
   {
-    version: 'v20.5.0',
-    title: 'V20.5.0 FULL REAL-LIFE · Grafik Ultra HD Dunia Nyata + Auto Super-Res (Tanpa PW)',
-    sizeLabel: '43.2 MB',
+    version: 'v40.0.0',
+    title: 'V40.0.0 FULL · Branding Livery, Battle Sound, Konvoi Mabar & Basuri (Tanpa PW)',
+    sizeLabel: '72.87 MB',
     downloadUrl: GOFILE_APK_DOWNLOAD_URL,
+    releaseDate: '30 Des 2026',
+    highlights:
+      'Upgrade besar V40.0.0 FULL (Signed Resmi · Bebas Password): Branding & Livery Truk Kustom, 5 Tipe Box Subwoofer (CLA/CBS/Planar/Turbo/Scoop), Battle Sound Duel AI + SPL Meter dB + Hadiah Kas BPA, Ruang Konvoi Multiplayer & Radio HT, Leaderboard Global & Preset Komunitas, Klakson Basuri/Telolet & Rem Angin, Mode Rekam Bersih + Drone Orbit otomatis + Getar Bass Kamera.',
+    isRecommended: true,
+  },
+  {
+    version: 'v20.5.0',
+    title: 'V20.5.0 FULL REAL-LIFE · Arsip Lama',
+    sizeLabel: '43.2 MB',
+    downloadUrl: 'https://gofile.io/d/9rte4TqE',
     releaseDate: '08 Des 2026',
     highlights:
-      'Versi Lengkap Total V20.5.0 (Bebas Password · Promo 100K): Grafik Real-Life Ultra HD 3D (optik kamera 35mm, bayangan awan bergerak real-time, aspal hotmix basah + genangan air cermin beriak hujan, kabel PLN 3-lapis + serat optik, polisi tidur, cermin tikungan cembung, tong sampah drum, semak & bunga bougainvillea, kubah & speaker TOA Mushola, Jembatan Suramadu kabel baja lengkap), Motor/Mobil/L300/Ambulans/Truk 3D Realistis PBR, Optimasi Grafis Otomatis Anti Lag, Studio 2 Kameramen + Lighting, Mixer/Rak bisa digeser & Tol Trans-Jawa.',
-    isRecommended: true,
+      'Versi arsip V20.5.0 (sebelum upgrade V40.0.0). Disarankan pakai V40.0.0 terbaru di atas.',
+    isRecommended: false,
   },
 ];
 
