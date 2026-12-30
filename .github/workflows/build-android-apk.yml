@@ -16,7 +16,7 @@ on:
           - v10
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -46,6 +46,7 @@ jobs:
         run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Build & Sign V40.0 FULL Release + Debug APKs & AAB
+        id: build_v40
         if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.edition == 'v40' || github.event.inputs.edition == 'both' }}
         run: |
           npm run build
@@ -58,16 +59,16 @@ jobs:
           mkdir -p ../release-artifacts
           cp app/build/outputs/apk/debug/app-debug.apk ../release-artifacts/BPA_SOUND_SIMULATOR_V40-debug.apk
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then
-            cp app/build/outputs/apk/release/app-release.apk ../release-artifacts/BPA_SOUND_SIMULATOR.apk
+            cp app/build/outputs/apk/release/app-release.apk ../release-artifacts/BPA_SOUND_SIMULATOR_V40.apk
           else
             if [ ! -f release.keystore ]; then
               keytool -genkeypair -v -keystore release.keystore -alias bpa_sound -keyalg RSA -keysize 2048 -validity 10000 -storepass bpasound2026 -keypass bpasound2026 -dname "CN=BPA SOUND SIMULATOR, OU=BANGTO PRO AUDIO, O=BANGTO PRO AUDIO, C=ID"
             fi
             BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
             "$BUILD_TOOLS_DIR/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
-            "$BUILD_TOOLS_DIR/apksigner" sign --ks release.keystore --ks-pass pass:bpasound2026 --key-pass pass:bpasound2026 --ks-key-alias bpa_sound --out ../release-artifacts/BPA_SOUND_SIMULATOR.apk app-release-aligned.apk
+            "$BUILD_TOOLS_DIR/apksigner" sign --ks release.keystore --ks-pass pass:bpasound2026 --key-pass pass:bpasound2026 --ks-key-alias bpa_sound --out ../release-artifacts/BPA_SOUND_SIMULATOR_V40.apk app-release-aligned.apk
           fi
-          cp app/build/outputs/bundle/release/app-release.aab ../release-artifacts/BPA_SOUND_SIMULATOR.aab
+          cp app/build/outputs/bundle/release/app-release.aab ../release-artifacts/BPA_SOUND_SIMULATOR_V40.aab
           ls -lh ../release-artifacts/
 
       - name: Build & Sign Standalone V10 APK (Optional)
@@ -93,27 +94,48 @@ jobs:
           fi
           ls -lh ../release-artifacts/
 
-      - name: Auto-Upload V40 APK to Gofile
-        if: ${{ hashFiles('release-artifacts/BPA_SOUND_SIMULATOR.apk') != '' }}
+      - name: Publish Direct .APK Download (GitHub Release — No ZIP!)
+        if: ${{ steps.build_v40.outcome == 'success' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v40.0.0
+          name: "BPA SOUND SIMULATOR V40.0.0 (Direct APK)"
+          body: |
+            Unduh langsung file **`.apk`** tanpa ekstrak `.zip` dan tanpa perlu login:
+            - **BPA_SOUND_SIMULATOR_V40.apk** — APK Release FULL (signed resmi, bisa langsung update dari V20.5.0)
+            - **BPA_SOUND_SIMULATOR_V40.aab** — Bundle Google Play Store
+          make_latest: "true"
+          files: |
+            release-artifacts/BPA_SOUND_SIMULATOR_V40.apk
+            release-artifacts/BPA_SOUND_SIMULATOR_V40.aab
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Auto-Upload V40 APK to Gofile & Write Summary Links
+        if: ${{ steps.build_v40.outcome == 'success' }}
         continue-on-error: true
         run: |
-          SERVER=$(curl -sS https://api.gofile.io/servers | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.data.servers[0].name || '');")
-          echo "Using Gofile server: $SERVER"
-          RESP=$(curl -sS -F "file=@release-artifacts/BPA_SOUND_SIMULATOR.apk" "https://${SERVER}.gofile.io/contents/uploadfile")
-          echo "$RESP"
-          LINK=$(echo "$RESP" | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log((d.data && d.data.downloadPage) || '');")
-          SIZE=$(du -h release-artifacts/BPA_SOUND_SIMULATOR.apk | awk '{print $1}')
+          SIZE=$(du -h release-artifacts/BPA_SOUND_SIMULATOR_V40.apk | awk '{print $1}')
+          DIRECT_URL="https://github.com/${{ github.repository }}/releases/download/v40.0.0/BPA_SOUND_SIMULATOR_V40.apk"
+          GOFILE_LINK=""
+          SERVER_JSON=$(curl -sS --max-time 20 https://api.gofile.io/servers || true)
+          echo "Gofile servers: $SERVER_JSON"
+          SERVER=$(echo "$SERVER_JSON" | node -e "try{const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log((d.data&&d.data.servers&&d.data.servers[0]&&d.data.servers[0].name)||'');}catch{console.log('');}")
+          if [ -n "$SERVER" ]; then
+            RESP=$(curl -sS --max-time 180 -F "file=@release-artifacts/BPA_SOUND_SIMULATOR_V40.apk" "https://${SERVER}.gofile.io/contents/uploadfile" || true)
+            echo "Gofile upload: $RESP"
+            GOFILE_LINK=$(echo "$RESP" | node -e "try{const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log((d.data&&d.data.downloadPage)||'');}catch{console.log('');}")
+          fi
           {
-            echo "## BPA SOUND SIMULATOR V40.0 APK"
+            echo "## BPA SOUND SIMULATOR V40.0.0 — LINK DOWNLOAD LANGSUNG (.APK)"
             echo "- **Ukuran APK:** ${SIZE}"
-            if [ -n "$LINK" ]; then
-              echo "- **Link Gofile:** ${LINK}"
-            else
-              echo "- Gofile upload tidak mengembalikan link — unduh langsung dari bagian Artifacts di bawah."
+            echo "- **Direct APK (bukan ZIP, tanpa login):** ${DIRECT_URL}"
+            if [ -n "$GOFILE_LINK" ]; then
+              echo "- **Link Gofile:** ${GOFILE_LINK}"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload Downloadable APK & AAB Artifacts
+      - name: Upload Downloadable APK & AAB Artifacts (Backup)
         uses: actions/upload-artifact@v4
         with:
           name: BPA_SOUND_SIMULATOR-Android-V40
